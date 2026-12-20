@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { StellarDestination } from "@/components/StellarDestination";
 import { getQuote } from "@/lib/quote";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 export function SwapForm() {
   const [cop, setCop] = useState("");
+  const [destination, setDestination] = useState("");
   const amount = Number(cop.replace(/[^\d.]/g, ""));
   const quote = getQuote(amount);
 
@@ -27,6 +29,7 @@ export function SwapForm() {
             onChange={(e) => setCop(e.target.value)}
           />
         </label>
+        <StellarDestination value={destination} onChange={setDestination} />
         <div className="rounded-md bg-muted p-3 text-sm">
           Recibirás aprox.{" "}
           <strong>
