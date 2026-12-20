@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { StellarDestination } from "@/components/StellarDestination";
+import { QuoteSummary } from "@/components/QuoteSummary";
 import { getQuote } from "@/lib/quote";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -37,6 +38,7 @@ export function SwapForm() {
           </strong>{" "}
           en Stellar
         </div>
+        <QuoteSummary quote={quote} />
       </CardContent>
     </Card>
   );
