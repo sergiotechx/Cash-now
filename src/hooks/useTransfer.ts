@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { createMockProvider } from "@/lib/bridge/mock";
 import type { TransferResult } from "@/lib/bridge/types";
+import { realProvider } from "@/lib/bridge/real";
 import { loadHistory, saveTransfer } from "@/lib/history";
 
 // Cambiar a `real` en un solo lugar cuando exista el puente verdadero.
-const provider = createMockProvider();
+// NEXT_PUBLIC_BRIDGE=real activa el proveedor real (aún sin implementar).
+const provider = process.env.NEXT_PUBLIC_BRIDGE === "real" ? realProvider : createMockProvider();
 
 export function useTransfer() {
   const { address } = useAccount();
