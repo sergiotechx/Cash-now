@@ -1,19 +1,40 @@
 "use client";
 
 import { useState } from "react";
+import { useAccount } from "wagmi";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { StellarDestination } from "@/components/StellarDestination";
 import { QuoteSummary } from "@/components/QuoteSummary";
+import { RouteSteps } from "@/components/RouteSteps";
+import { StellarDestination } from "@/components/StellarDestination";
+import { createMockProvider } from "@/lib/bridge/mock";
+import type { TransferResult } from "@/lib/bridge/types";
 import { getQuote } from "@/lib/quote";
+import { stellarAddressError } from "@/lib/stellar";
 
-const fmt = (n: number, d = 2) => n.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+const provider = createMockProvider();
 
 export function SwapForm() {
+  const { address } = useAccount();
   const [cop, setCop] = useState("");
   const [destination, setDestination] = useState("");
+  const [transfer, setTransfer] = useState<TransferResult | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const amount = Number(cop.replace(/[^\d.]/g, ""));
   const quote = getQuote(amount);
+  const canSend = !!address && quote.usdcNet > 0 && !stellarAddressError(destination) && !busy;
+
+  async function send() {
+    if (!address) return;
+    setBusy(true);
+    try {
+      await provider.execute({ copAmount: amount, sender: address, destination: destination.trim() }, setTransfer);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <Card className="w-full max-w-md">
@@ -23,22 +44,14 @@ export function SwapForm() {
       <CardContent className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm">
           Monto en pesos (COPm, Celo)
-          <Input
-            inputMode="decimal"
-            placeholder="100000"
-            value={cop}
-            onChange={(e) => setCop(e.target.value)}
-          />
+          <Input inputMode="decimal" placeholder="100000" value={cop} onChange={(e) => setCop(e.target.value)} />
         </label>
         <StellarDestination value={destination} onChange={setDestination} />
-        <div className="rounded-md bg-muted p-3 text-sm">
-          Recibirás aprox.{" "}
-          <strong>
-            {fmt(quote.usdcNet)} USDC
-          </strong>{" "}
-          en Stellar
-        </div>
         <QuoteSummary quote={quote} />
+        <Button disabled={!canSend} onClick={send}>
+          {busy ? "Enviando…" : address ? "Enviar" : "Conecta MetaMask para enviar"}
+        </Button>
+        {transfer && <RouteSteps steps={transfer.steps} />}
       </CardContent>
     </Card>
   );
