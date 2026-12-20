@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { History } from "@/components/History";
 import { QuoteSummary } from "@/components/QuoteSummary";
 import { RouteSteps } from "@/components/RouteSteps";
 import { StellarDestination } from "@/components/StellarDestination";
 import { createMockProvider } from "@/lib/bridge/mock";
 import type { TransferResult } from "@/lib/bridge/types";
+import { loadHistory, saveTransfer } from "@/lib/history";
 import { getQuote } from "@/lib/quote";
 import { stellarAddressError } from "@/lib/stellar";
 
@@ -21,6 +23,9 @@ export function SwapForm() {
   const [destination, setDestination] = useState("");
   const [transfer, setTransfer] = useState<TransferResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<TransferResult[]>([]);
+
+  useEffect(() => setHistory(loadHistory()), []);
 
   const amount = Number(cop.replace(/[^\d.]/g, ""));
   const quote = getQuote(amount);
@@ -30,13 +35,17 @@ export function SwapForm() {
     if (!address) return;
     setBusy(true);
     try {
-      await provider.execute({ copAmount: amount, sender: address, destination: destination.trim() }, setTransfer);
+      await provider.execute({ copAmount: amount, sender: address, destination: destination.trim() }, (t) => {
+        setTransfer(t);
+        setHistory(saveTransfer(t));
+      });
     } finally {
       setBusy(false);
     }
   }
 
   return (
+    <>
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Enviar pesos a USDC en Stellar</CardTitle>
@@ -54,5 +63,7 @@ export function SwapForm() {
         {transfer && <RouteSteps steps={transfer.steps} />}
       </CardContent>
     </Card>
+    <History items={history} />
+    </>
   );
 }
